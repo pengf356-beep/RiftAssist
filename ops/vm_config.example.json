@@ -1,0 +1,11 @@
+{
+  "vmrun_path": "C:\\Program Files (x86)\\VMware\\VMware Workstation\\vmrun.exe",
+  "vmx_path": "C:\\path\\to\\your\\Windows_10.vmx",
+  "vm_ip": "192.168.1.100",
+  "vm_user": "Administrator",
+  "vm_app_dir": "C:\\Users\\Administrator\\Downloads",
+  "ssh_port": 22,
+  "key_path": "~/.ssh/rift_vm_ed25519",
+  "local_exe": "dist\\RiftAssist.exe",
+  "web_port": 8080
+}

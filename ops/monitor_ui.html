@@ -1,0 +1,752 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RiftAssist 宿主机自动化监控台</title>
+<style>
+:root{
+  --bg:#0b101b;--panel:#131b2c;--panel2:#1a243a;--border:#263452;
+  --text:#e5ecf6;--muted:#93a4c3;--accent:#3b82f6;--ok:#10b981;
+  --warn:#f59e0b;--danger:#ef4444;--purple:#8b5cf6;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;font-size:14px;line-height:1.5}
+.wrap{max-width:1360px;margin:0 auto;padding:16px 20px 36px}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:14px 18px;background:var(--panel);border:1px solid var(--border);border-radius:12px;margin-bottom:14px}
+.brand{display:flex;align-items:center;gap:12px}
+.dot{width:12px;height:12px;border-radius:50%;background:var(--muted);box-shadow:0 0 0 4px rgba(147,164,195,.15)}
+.dot.ok{background:var(--ok);box-shadow:0 0 0 4px rgba(16,185,129,.22)}
+.dot.warn{background:var(--warn);box-shadow:0 0 0 4px rgba(245,158,11,.22)}
+.dot.err{background:var(--danger);box-shadow:0 0 0 4px rgba(239,68,68,.25)}
+.title{font-size:18px;font-weight:700;letter-spacing:.2px}
+.sub{font-size:12px;color:var(--muted)}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:600;background:#1e293b;border:1px solid var(--border);color:#cbd5e1}
+.pill.ok{background:rgba(16,185,129,.15);border-color:rgba(16,185,129,.4);color:#6ee7b7}
+.pill.warn{background:rgba(245,158,11,.15);border-color:rgba(245,158,11,.4);color:#fcd34d}
+.pill.err{background:rgba(239,68,68,.15);border-color:rgba(239,68,68,.4);color:#fca5a5}
+.pill.info{background:rgba(59,130,246,.15);border-color:rgba(59,130,246,.4);color:#93c5fd}
+.btn{padding:7px 14px;border-radius:8px;border:1px solid transparent;font-weight:600;font-size:13px;cursor:pointer;color:#fff;background:var(--accent);transition:opacity .15s,transform .05s}
+.btn:hover{opacity:.9}.btn:active{transform:scale(.98)}.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.ok{background:var(--ok)}.btn.warn{background:var(--warn);color:#111827}.btn.danger{background:var(--danger)}.btn.purple{background:var(--purple)}
+.btn.ghost{background:var(--panel2);border-color:var(--border);color:var(--text)}
+.btn.sm{padding:5px 10px;font-size:12px}
+.banner{display:none;padding:10px 14px;border-radius:10px;margin-bottom:12px;border:1px solid var(--border);align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.banner.show{display:flex}
+.banner.err{background:rgba(239,68,68,.14);border-color:rgba(239,68,68,.45);color:#fecaca}
+.banner.warn{background:rgba(245,158,11,.13);border-color:rgba(245,158,11,.45);color:#fde68a}
+.banner.info{background:rgba(59,130,246,.13);border-color:rgba(59,130,246,.45);color:#bfdbfe}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:14px}
+@media(max-width:1024px){.kpis{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:640px){.kpis{grid-template-columns:1fr}}
+.kpi{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:14px 16px}
+.kpi .lbl{font-size:12px;color:var(--muted);margin-bottom:6px;display:flex;justify-content:space-between}
+.kpi .val{font-size:22px;font-weight:700;margin-bottom:4px}
+.kpi .desc{font-size:12px;color:var(--muted);word-break:break-word}
+.bar{height:6px;background:#0f172a;border-radius:99px;overflow:hidden;margin-top:8px}
+.bar > i{display:block;height:100%;background:var(--ok);transition:width .3s}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px;border-bottom:1px solid var(--border);padding-bottom:10px}
+.tab{padding:8px 16px;border-radius:8px;cursor:pointer;background:transparent;border:1px solid transparent;color:var(--muted);font-weight:600;font-size:13px}
+.tab.active{background:var(--panel2);border-color:var(--border);color:#fff}
+.pane{display:none}.pane.active{display:block}
+.grid2{display:grid;grid-template-columns:1.1fr 1fr;gap:14px}
+@media(max-width:980px){.grid2{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:14px}
+.card h3{margin:0 0 12px;font-size:15px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.form-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px 14px}
+@media(max-width:680px){.form-grid{grid-template-columns:1fr}}
+.field{display:flex;flex-direction:column;gap:4px}
+.field label{font-size:12px;color:var(--muted)}
+.field input[type="text"],.field input[type="number"],.field input[type="time"],.field select,textarea{
+  background:#0d1424;color:var(--text);border:1px solid var(--border);border-radius:7px;padding:7px 10px;font-size:13px;font-family:inherit
+}
+.field-chk{display:flex;align-items:center;gap:8px;padding:6px 0;font-size:13px;cursor:pointer}
+.field-chk input{width:16px;height:16px;accent-color:var(--accent)}
+.sep{height:1px;background:var(--border);margin:14px 0}
+.logbox{background:#070b14;border:1px solid var(--border);border-radius:8px;padding:10px 12px;font-family:Consolas,"Cascadia Mono",monospace;font-size:12px;line-height:1.55;max-height:420px;overflow:auto;white-space:pre-wrap;word-break:break-all}
+.log-err{color:#fca5a5}.log-warn{color:#fcd34d}.log-ok{color:#6ee7b7}.log-info{color:#cbd5e1}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--border);text-align:left;white-space:nowrap}
+th{color:var(--muted);font-weight:600;background:#101829;position:sticky;top:0}
+.tbl-wrap{overflow:auto;max-height:460px;border:1px solid var(--border);border-radius:8px}
+.win{color:#34d399;font-weight:700}.loss{color:#f87171;font-weight:700}
+.metric-chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.chip{background:var(--panel2);border:1px solid var(--border);border-radius:8px;padding:8px 12px;min-width:110px}
+.chip .cl{font-size:11px;color:var(--muted)}.chip .cv{font-size:16px;font-weight:700;margin-top:2px}
+.shots{display:flex;gap:10px;flex-wrap:wrap}
+.shots img{width:200px;border-radius:8px;border:1px solid var(--border);cursor:pointer}
+.toast{position:fixed;right:20px;bottom:20px;background:#1e293b;border:1px solid var(--accent);color:#fff;padding:10px 16px;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.45);display:none;z-index:99;max-width:420px}
+.toast.show{display:block}
+.ledger{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}
+.ledger .sub{display:block;margin-bottom:4px}
+.ledger strong{font-size:19px;font-variant-numeric:tabular-nums}
+.ledger strong.unresolved{color:#fcd34d}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div class="brand">
+      <span id="dot" class="dot"></span>
+      <div>
+        <div class="title">RiftAssist 宿主机自动化监控台 <span id="phasePill" class="pill">连接中...</span></div>
+        <div class="sub">零 AI 额度独立值守 · 目标 VM：<span id="vmUrl">-</span> · 最近刷新：<span id="lastPoll">-</span></div>
+      </div>
+    </div>
+    <div class="row">
+      <span id="schedPill" class="pill info" style="display:none"></span>
+      <button class="btn purple" id="btnAuditTop" onclick="runAudit(false)">一键深度体检</button>
+      <button class="btn ghost" onclick="refreshState()">刷新</button>
+    </div>
+  </div>
+
+  <div id="legacyBanner" class="banner info">
+    <div id="legacyText"></div>
+    <button class="btn sm warn" onclick="stopLegacyWatcher()">接管并停止旧脚本</button>
+  </div>
+
+  <div id="alertBanner" class="banner err">
+    <div id="alertText"></div>
+    <button class="btn sm ghost" onclick="clearAlerts()">忽略告警</button>
+  </div>
+
+  <div class="kpis">
+    <div class="kpi">
+      <div class="lbl"><span>引擎与对局状态</span><span id="kpiRunTag">-</span></div>
+      <div class="val" id="kpiPhase">-</div>
+      <div class="desc" id="kpiInGame">等待数据...</div>
+    </div>
+    <div class="kpi">
+      <div class="lbl"><span>累计局数 / 今日体检</span><span id="kpiWrTag">-</span></div>
+      <div class="val" id="kpiGames">-</div>
+      <div class="desc" id="kpiAuditSub">点击「一键深度体检」拉取 LCU 完整战绩</div>
+    </div>
+    <div class="kpi">
+      <div class="lbl"><span>虚拟机剩余内存</span><span id="kpiRamTag">-</span></div>
+      <div class="val" id="kpiRam">-</div>
+      <div class="bar"><i id="kpiRamBar" style="width:0%"></i></div>
+      <div class="desc" id="kpiCounts" style="margin-top:6px">吃药 0 · 回防 0 · 卡店 0 · 熔断 0</div>
+    </div>
+    <div class="kpi">
+      <div class="lbl"><span>自动值守策略</span><span id="kpiPushTag">-</span></div>
+      <div class="val" id="kpiSchedVal">未启用定时</div>
+      <div class="desc" id="kpiSchedDesc">可在下方设置到点完局暂停 / 打满 N 局停机</div>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('overview',this)">总览与控制</button>
+    <button class="tab" onclick="switchTab('audit',this)">深度体检 & 战绩</button>
+    <button class="tab" onclick="switchTab('vision',this)">实时画面 & 战报</button>
+    <button class="tab" onclick="switchTab('logs',this)">实时日志 & 事件</button>
+    <button class="tab" onclick="switchTab('config',this)">远程热配置</button>
+  </div>
+
+  <!-- TAB 1: OVERVIEW & CONTROL -->
+  <div id="tab-overview" class="pane active">
+    <div class="grid2">
+      <div>
+        <div class="card">
+          <h3>挂机引擎远程控制 <span class="sub">幂等安全指令</span></h3>
+          <div class="row" style="margin-bottom:10px">
+            <button class="btn ok" onclick="botCtrl('resume_now')">继续运行</button>
+            <button class="btn warn" onclick="botCtrl('pause_now')">立即暂停</button>
+            <button class="btn warn" id="btnArmAfter" onclick="togglePauseAfter()">预约：打完本局暂停</button>
+            <button class="btn danger" onclick="confirmBotCtrl('stop','确认发送紧急停止指令？')">紧急停止</button>
+          </div>
+          <div class="row">
+            <button class="btn ghost sm" onclick="botCtrl('export_ai')">导出 AI 5局诊断包</button>
+            <button class="btn ghost sm" onclick="botCtrl('test_push')">测试 VM 手机推送</button>
+            <button class="btn ghost sm" onclick="testHostPush()">测试宿主机告警推送</button>
+            <button class="btn ghost sm" onclick="botCtrl('restore_cfg')">还原原版画质</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>今日通行证经验 <span class="sub" id="xpSample">等待读取账本</span></h3>
+          <div class="ledger">
+            <div><span class="sub">全天净增</span><strong id="xpTotal">—</strong></div>
+            <div><span class="sub">可核对的纯对局经验</span><strong id="xpPure">—</strong></div>
+            <div><span class="sub">任务奖励</span><strong id="xpMission">—</strong></div>
+            <div><span class="sub">未归因差额</span><strong id="xpGap">—</strong></div>
+          </div>
+          <div class="sub" id="xpRate">等待首局有效记录</div>
+        </div>
+        <div class="card">
+          <h3>虚拟机与进程运维 <span class="sub">封装 ops/vm_ctl.ps1</span></h3>
+          <div class="row" style="margin-bottom:10px">
+            <button class="btn ghost" onclick="vmAct('status',false)">查 VM 状态</button>
+            <button class="btn ok" onclick="vmAct('start-app',true)">拉起 RiftAssist（自动开挂）</button>
+            <button class="btn warn" onclick="confirmVmAct('stop-app',false,'确认强停虚拟机内的 RiftAssist.exe？')">停止 RiftAssist</button>
+          </div>
+          <div class="row" style="margin-bottom:10px">
+            <button class="btn ghost sm" onclick="vmAct('start',false)">启动虚拟机</button>
+            <button class="btn ghost sm" onclick="vmAct('pull-logs',false)">拉取 VM 日志压缩包</button>
+            <button class="btn purple sm" onclick="confirmVmAct('deploy',true,'确认上传本地最新 RiftAssist.exe 到虚拟机并重启？')">一键部署本地新 EXE</button>
+            <button class="btn danger sm" onclick="confirmVmAct('stop',false,'确认软关闭 Windows 10 虚拟机？')">软关机 VM</button>
+          </div>
+          <div id="vmCmdOut" class="logbox" style="max-height:170px">暂无运维命令输出</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>自动化值守规则（脱离 AI 独立运行） <button class="btn sm ok" onclick="saveSettings()">保存规则</button></h3>
+        <div class="form-grid">
+          <div class="field">
+            <label class="field-chk"><input type="checkbox" id="s_stop_en"> 启用每日定时停机</label>
+            <input type="time" id="s_stop_time" value="17:55">
+          </div>
+          <div class="field">
+            <label>到点 / 达标后执行动作</label>
+            <select id="s_stop_action">
+              <option value="pause_after_game">预约打完本局暂停（推荐）</option>
+              <option value="pause_now">立即暂停</option>
+              <option value="stop_app">打完本局暂停后关闭 RiftAssist</option>
+              <option value="stop_vm_after_pause">打完本局暂停 + 体检推送 + 软关机 VM</option>
+            </select>
+          </div>
+          <div class="field">
+            <label class="field-chk"><input type="checkbox" id="s_maxg_en"> 启用按局数停机（再打 N 局）</label>
+            <input type="number" id="s_maxg_cnt" min="1" max="100" value="5">
+          </div>
+          <div class="field">
+            <label>轮询间隔（秒）</label>
+            <input type="number" id="s_poll" min="2" max="60" value="5">
+          </div>
+        </div>
+
+        <div class="sep"></div>
+        <div class="form-grid">
+          <div class="field">
+            <label class="field-chk"><input type="checkbox" id="s_audit_en"> 定时自动深度体检（SSH + LCU）</label>
+            <input type="number" id="s_audit_iv" min="15" max="720" value="120" title="间隔分钟数">
+          </div>
+          <div class="field">
+            <label>自动体检与日志选项</label>
+            <label class="field-chk"><input type="checkbox" id="s_audit_push"> 每次自动体检推送摘要到手机</label>
+            <label class="field-chk"><input type="checkbox" id="s_archive"> 自动归档每日日志与战报到本机</label>
+          </div>
+        </div>
+
+        <div class="sep"></div>
+        <div class="form-grid">
+          <div class="field">
+            <label class="field-chk"><input type="checkbox" id="s_alert_en"> 启用异常告警与手机推送</label>
+            <label class="field-chk"><input type="checkbox" id="s_alert_brk"> 引擎触发熔断/LCU断连立即告警</label>
+            <label class="field-chk"><input type="checkbox" id="s_auto_rec"> 自动看门狗（失联≥3分 / 僵死自动重启）</label>
+            <label class="field-chk"><input type="checkbox" id="s_auto_claim"> 完局自动一键领取通行证奖励</label>
+          </div>
+          <div class="field">
+            <label>阈值（失联秒 / 僵死分 / 低内存MB / 卡局分 / 冷却分）</label>
+            <div class="row">
+              <input type="number" id="s_off_s" style="width:66px" title="失联秒">
+              <input type="number" id="s_frz_m" style="width:62px" title="引擎僵死分钟（0禁用）">
+              <input type="number" id="s_ram_mb" style="width:66px" title="低内存MB">
+              <input type="number" id="s_stk_m" style="width:62px" title="卡局分钟">
+              <input type="number" id="s_cd_m" style="width:62px" title="推送冷却分钟">
+            </div>
+          </div>
+          <div class="field">
+            <label>宿主机推送渠道（留空则自动沿用 VM 配置）</label>
+            <select id="s_push_ch">
+              <option value="">自动沿用 VM 配置</option>
+              <option value="pushplus">PushPlus</option>
+              <option value="feishu">飞书 Webhook</option>
+              <option value="wecom">企业微信 Webhook</option>
+              <option value="dingtalk">钉钉 Webhook</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>推送 Token / Webhook（留空沿用 VM）</label>
+            <input type="text" id="s_push_tg" placeholder="留空自动读取 VM config.json">
+          </div>
+        </div>
+        <div class="sub" style="margin-top:10px">本地归档目录：<span id="dataDirText">-</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 2: DEEP AUDIT & MATCH TABLE -->
+  <div id="tab-audit" class="pane">
+    <div class="card">
+      <h3>
+        <span>一键深度体检（SSH 虚拟机健康 + LCU 今日完整战绩）</span>
+        <div class="row">
+          <button class="btn purple" id="btnAuditTab" onclick="runAudit(false)">立即体检（今日0点起）</button>
+          <button class="btn ok sm" onclick="runAudit(true)">体检并推送到手机</button>
+          <button class="btn ghost sm" onclick="copyAuditMd()">复制 Markdown 战报</button>
+        </div>
+      </h3>
+      <div id="auditVerdict" class="banner show info">尚未运行深度体检，点击右上角按钮即可在 3~8 秒内获取免 AI 完整评估。</div>
+      <div id="auditChips" class="metric-chips"></div>
+      <div id="auditProcs" class="sub" style="margin-bottom:10px"></div>
+      <div class="tbl-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th><th>时间</th><th>结果</th><th>时长</th><th>英雄</th>
+              <th>KDA</th><th>补刀</th><th>英雄伤害</th><th>推塔伤害</th><th>装备格</th><th>补药残留</th><th>队友C位</th>
+            </tr>
+          </thead>
+          <tbody id="auditTbody">
+            <tr><td colspan="12" style="text-align:center;color:var(--muted)">暂无数据</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="card">
+      <h3>完整体检 Markdown 报告 <span id="auditFilePath" class="sub"></span></h3>
+      <pre id="auditMd" class="logbox" style="max-height:280px">运行体检后自动生成并落盘...</pre>
+    </div>
+  </div>
+
+  <!-- TAB 3: LIVE VISION & LATEST REPORT -->
+  <div id="tab-vision" class="pane">
+    <div class="grid2">
+      <div class="card">
+        <h3>
+          <span>实时视觉诊断画面（/api/live_frame）</span>
+          <div class="row">
+            <label class="field-chk" style="padding:0"><input type="checkbox" id="chkAutoFrame"> 每 5 秒自动刷新</label>
+            <button class="btn sm" onclick="refreshFrame()">手动刷新</button>
+          </div>
+        </h3>
+        <img id="liveFrameImg" style="width:100%;border-radius:8px;border:1px solid var(--border);display:none" alt="实时画面">
+        <div id="liveFrameHint" class="sub">点击“手动刷新”可查看游戏内识别框（红=敌英雄 / 橙=小兵 / 青=小地图 / 绿十字=鼠标）</div>
+      </div>
+      <div class="card">
+        <h3>最近一局自动诊断报告 <button class="btn sm ghost" onclick="refreshLatestReport()">刷新报告</button></h3>
+        <pre id="latestRepBox" class="logbox" style="max-height:420px">点击刷新加载...</pre>
+      </div>
+    </div>
+    <div class="card">
+      <h3>异常现场截图（logs/debug） <button class="btn sm ghost" onclick="refreshDebugShots()">刷新截图</button></h3>
+      <div id="debugShotsBox" class="shots"><span class="sub">点击刷新加载...</span></div>
+    </div>
+  </div>
+
+  <!-- TAB 4: LOGS & EVENTS -->
+  <div id="tab-logs" class="pane">
+    <div class="grid2">
+      <div class="card">
+        <h3>
+          <span>虚拟机引擎实时日志</span>
+          <div class="row">
+            <select id="logFilter" onchange="renderLogs()">
+              <option value="all">全部日志</option>
+              <option value="warn">仅告警 / 异常 / 熔断 / 看门狗</option>
+              <option value="shop">买装 / 自动吃药</option>
+              <option value="combat">回防 / 推塔 / 结局</option>
+            </select>
+          </div>
+        </h3>
+        <div id="engineLogBox" class="logbox">等待日志...</div>
+      </div>
+      <div class="card">
+        <h3>宿主机自动化监控事件流</h3>
+        <div id="eventsBox" class="logbox">等待事件...</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 5: REMOTE CONFIG -->
+  <div id="tab-config" class="pane">
+    <div class="card">
+      <h3>
+        <span>虚拟机 config.json 远程热修改（保存即生效）</span>
+        <div class="row">
+          <button class="btn ghost sm" onclick="loadVmConfig()">重新读取</button>
+          <button class="btn ok sm" onclick="saveVmConfig()">保存到虚拟机</button>
+        </div>
+      </h3>
+      <textarea id="vmCfgJson" style="width:100%;height:380px;font-family:Consolas,monospace;font-size:12.5px"></textarea>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+let S = null;
+let settingsLoaded = false;
+
+function toast(msg){
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(window._tTimer);
+  window._tTimer = setTimeout(()=>el.classList.remove('show'), 3200);
+}
+
+function esc(s){
+  return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function switchTab(id, btn){
+  document.querySelectorAll('.pane').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('tab-'+id).classList.add('active');
+  if(btn) btn.classList.add('active');
+  if(id==='vision'){ refreshLatestReport(); refreshDebugShots(); }
+  if(id==='config' && !document.getElementById('vmCfgJson').value){ loadVmConfig(); }
+}
+
+async function api(url, opts){
+  const r = await fetch(url, opts);
+  const txt = await r.text();
+  try { return {ok: r.ok, data: JSON.parse(txt)}; } catch { return {ok: r.ok, data: {raw: txt}}; }
+}
+
+async function refreshState(){
+  const res = await api('/api/state');
+  if(!res.ok) return;
+  S = res.data;
+  renderAll();
+}
+
+function renderAll(){
+  if(!S) return;
+  const st = S.status || {};
+  const set = S.settings || {};
+
+  document.getElementById('vmUrl').textContent = S.vm_url;
+  document.getElementById('lastPoll').textContent = S.last_poll_at || '-';
+  document.getElementById('dataDirText').textContent = S.data_dir || '-';
+
+  // Status dot & phase pill
+  const dot = document.getElementById('dot');
+  const pill = document.getElementById('phasePill');
+  if(!S.online){
+    dot.className = 'dot err';
+    pill.className = 'pill err';
+    pill.textContent = '离线';
+  } else if(st.paused){
+    dot.className = 'dot warn';
+    pill.className = 'pill warn';
+    pill.textContent = (st.phase || '空闲') + ' · 已暂停';
+  } else if(st.pause_after_game){
+    dot.className = 'dot warn';
+    pill.className = 'pill warn';
+    pill.textContent = (st.phase || '运行中') + ' · 预约完局暂停';
+  } else {
+    dot.className = 'dot ok';
+    pill.className = 'pill ok';
+    pill.textContent = st.phase || '运行中';
+  }
+
+  // Schedule countdown pill
+  const sp = document.getElementById('schedPill');
+  if(S.countdown){
+    sp.style.display = 'inline-flex';
+    sp.textContent = '定时: ' + S.countdown;
+  } else {
+    sp.style.display = 'none';
+  }
+
+  // Legacy watcher banner
+  const lb = document.getElementById('legacyBanner');
+  if((S.legacy_watchers || []).length > 0){
+    const w = S.legacy_watchers[0];
+    lb.classList.add('show');
+    document.getElementById('legacyText').textContent =
+      `检测到旧版后台脚本 session_watch_v2.py (PID ${w.pid}) 正在运行${w.stop_time ? '（设定停机 ' + w.stop_time + '）' : ''}。两者可共存，如需由本监控台统一接管定时，请先开启右侧定时规则再点接管。`;
+  } else {
+    lb.classList.remove('show');
+  }
+
+  // Alert banner
+  const ab = document.getElementById('alertBanner');
+  if((S.alerts || []).length > 0){
+    const a = S.alerts[0];
+    ab.className = 'banner show ' + (a.level === 'ERROR' ? 'err' : 'warn');
+    document.getElementById('alertText').textContent = `[${a.ts}] ${a.title}：${a.detail}` + (S.alerts.length > 1 ? `（共 ${S.alerts.length} 条告警）` : '');
+  } else {
+    ab.className = 'banner';
+  }
+
+  // KPIs
+  document.getElementById('kpiPhase').textContent = S.online ? (st.phase || '-') : 'VM 离线';
+  document.getElementById('kpiRunTag').textContent = S.online ? (st.paused ? '已暂停' : (st.pause_after_game ? '完局后停' : '运行中')) : '失联';
+  document.getElementById('kpiInGame').textContent = S.online ? (st.in_game_info || '-') : (S.last_error || '无法连接');
+
+  document.getElementById('kpiGames').textContent = S.online ? `${st.games_done ?? 0} 局` : '-';
+  if(S.last_audit){
+    const a = S.last_audit;
+    document.getElementById('kpiWrTag').textContent = a.verdict;
+    document.getElementById('kpiAuditSub').textContent = a.headline + `（${a.ts.slice(11,16)} 体检）`;
+  }
+
+  const ram = Number(st.free_ram_mb ?? -1);
+  document.getElementById('kpiRam').textContent = ram >= 0 ? `${ram} MB` : '-';
+  document.getElementById('kpiRamTag').textContent = ram >= 0 ? (ram < (set.alert_low_ram_mb || 110) ? '偏低' : '正常') : '-';
+  const bar = document.getElementById('kpiRamBar');
+  const pct = ram >= 0 ? Math.min(100, Math.round(ram / 1200 * 100)) : 0;
+  bar.style.width = pct + '%';
+  bar.style.background = ram < 120 ? 'var(--danger)' : (ram < 220 ? 'var(--warn)' : 'var(--ok)');
+
+  const c = S.log_counters || {};
+  document.getElementById('kpiCounts').textContent = `吃药 ${c.elixir_used||0} · 回防 ${c.base_defense||0} · 购入 ${c.shop_buy_ok||0} · 卡店 ${c.shop_stuck||0} · 熔断 ${c.breaker||0}`;
+
+  const xp = S.xp_summary || {};
+  const verified = (xp.wins_clean || 0) + (xp.losses_clean || 0);
+  const ready = xp.baseline_pass && xp.baseline_pass !== '-' || xp.matches_recorded > 0;
+  const bxp = n => (ready && Number.isFinite(n)) ? n.toLocaleString('zh-CN') + ' BXP' : '—';
+  document.getElementById('xpSample').textContent = ready
+    ? `已核对 ${verified} / ${xp.matches_recorded || 0} 局` : '等待账本基准';
+  document.getElementById('xpTotal').textContent = bxp(xp.total_bxp_day);
+  document.getElementById('xpPure').textContent = bxp(xp.pure_match_bxp_day);
+  document.getElementById('xpMission').textContent = bxp(xp.mission_bxp_day);
+  const gap = document.getElementById('xpGap');
+  gap.textContent = bxp(xp.unattributed_bxp_day);
+  gap.classList.toggle('unresolved', Boolean(ready && xp.unattributed_bxp_day));
+  document.getElementById('xpRate').textContent = verified && Number.isFinite(xp.overall_pure_bxp_per_min)
+    ? `纯对局均速 ${xp.overall_pure_bxp_per_min.toFixed(3)} BXP/分钟，未归因差额不计入均速。`
+    : '等待首局有效记录';
+
+  // Schedule KPI
+  const pushStr = set.push_channel || (S.vm_push_configured ? `沿用VM(${S.vm_push_channel})` : '未配置推送');
+  document.getElementById('kpiPushTag').textContent = pushStr;
+  const parts = [];
+  if(set.stop_schedule_enabled) parts.push(`每日 ${set.stop_time}`);
+  if(set.max_games_enabled){
+    const tgt = Number(set.max_games_baseline||0) + Number(set.max_games_count||0);
+    parts.push(`打到 ${tgt} 局停`);
+  }
+  document.getElementById('kpiSchedVal').textContent = parts.length ? parts.join(' / ') : '未启用定时';
+  const wd = S.watchdog || {};
+  document.getElementById('kpiSchedDesc').textContent =
+    (S.countdown ? S.countdown + ' · ' : '') +
+    `自动体检: ${set.auto_audit_enabled ? '每 ' + set.auto_audit_interval_min + ' 分钟' : '关'} · ` +
+    `看门狗: ${set.auto_recover_app ? '开(' + (set.watchdog_freeze_min ?? 15) + 'm, 静默' + (wd.idle_sec ?? 0) + 's)' : '关'}`;
+
+  // Pause after game button label
+  const btnArm = document.getElementById('btnArmAfter');
+  btnArm.textContent = st.pause_after_game ? '取消：打完本局暂停' : '预约：打完本局暂停';
+
+  // Audit buttons busy state
+  ['btnAuditTop','btnAuditTab'].forEach(id=>{
+    const b = document.getElementById(id);
+    if(b){ b.disabled = !!S.audit_running; b.textContent = S.audit_running ? '体检采集中...' : (id==='btnAuditTop' ? '一键深度体检' : '立即体检（今日0点起）'); }
+  });
+
+  // Load settings form once
+  if(!settingsLoaded){
+    settingsLoaded = true;
+    document.getElementById('s_stop_en').checked = !!set.stop_schedule_enabled;
+    document.getElementById('s_stop_time').value = set.stop_time || '17:55';
+    document.getElementById('s_stop_action').value = set.stop_action || 'pause_after_game';
+    document.getElementById('s_maxg_en').checked = !!set.max_games_enabled;
+    document.getElementById('s_maxg_cnt').value = set.max_games_count || 5;
+    document.getElementById('s_poll').value = set.poll_interval_sec || 5;
+    document.getElementById('s_audit_en').checked = !!set.auto_audit_enabled;
+    document.getElementById('s_audit_iv').value = set.auto_audit_interval_min || 120;
+    document.getElementById('s_audit_push').checked = !!set.auto_audit_push;
+    document.getElementById('s_archive').checked = !!set.auto_archive_logs;
+    document.getElementById('s_alert_en').checked = !!set.alert_enabled;
+    document.getElementById('s_alert_brk').checked = !!set.alert_on_breaker;
+    document.getElementById('s_auto_rec').checked = !!set.auto_recover_app;
+    document.getElementById('s_auto_claim').checked = set.auto_claim_pass_rewards !== false;
+    document.getElementById('s_off_s').value = set.alert_offline_sec || 120;
+    document.getElementById('s_frz_m').value = set.watchdog_freeze_min ?? 15;
+    document.getElementById('s_ram_mb').value = set.alert_low_ram_mb || 110;
+    document.getElementById('s_stk_m').value = set.alert_stuck_match_min || 40;
+    document.getElementById('s_cd_m').value = set.alert_cooldown_min || 15;
+    document.getElementById('s_push_ch').value = set.push_channel || '';
+    document.getElementById('s_push_tg').value = set.push_target || '';
+  }
+
+  // VM command history
+  const vh = S.vm_cmd_history || [];
+  document.getElementById('vmCmdOut').textContent = vh.length
+    ? vh.slice(0,3).map(h => `[${h.ts}] vm_ctl ${h.action} (${h.ok?'OK':'FAIL'})\n${h.output}`).join('\n---\n')
+    : '暂无运维命令输出';
+
+  renderLogs();
+  renderAudit();
+}
+
+function renderLogs(){
+  if(!S) return;
+  const f = document.getElementById('logFilter').value;
+  let lines = (S.recent_logs || []).slice().reverse();
+  if(f === 'warn') lines = lines.filter(l => /警告|异常|失败|熔断|看门狗|防卡死|僵死|断开|卡死/.test(l));
+  else if(f === 'shop') lines = lines.filter(l => /买装|自动吃药|商店/.test(l));
+  else if(f === 'combat') lines = lines.filter(l => /回防|推塔|结束|进入对局|锁定英雄|跳过/.test(l));
+  const box = document.getElementById('engineLogBox');
+  box.innerHTML = lines.slice(0,150).map(l => {
+    let cls = 'log-info';
+    if(/熔断|失败|异常|防卡死|错误/.test(l)) cls = 'log-err';
+    else if(/警告|看门狗|回防|卡/.test(l)) cls = 'log-warn';
+    else if(/自动吃药|已购入|毕业|胜利/.test(l)) cls = 'log-ok';
+    return `<div class="${cls}">${esc(l)}</div>`;
+  }).join('') || '<span class="sub">暂无匹配日志</span>';
+
+  const evs = (S.events || []).slice().reverse();
+  document.getElementById('eventsBox').innerHTML = evs.map(e => {
+    const cls = e.level==='ERROR' ? 'log-err' : (e.level==='WARN' ? 'log-warn' : 'log-info');
+    return `<div class="${cls}">[${esc(e.ts)}] [${esc(e.level)}] ${esc(e.msg)}</div>`;
+  }).join('') || '<span class="sub">暂无事件</span>';
+}
+
+function renderAudit(){
+  const a = S && S.last_audit;
+  if(!a) return;
+  const vb = document.getElementById('auditVerdict');
+  vb.className = 'banner show ' + (a.severity === 'ERROR' ? 'err' : (a.severity === 'WARN' ? 'warn' : 'info'));
+  const issTxt = (a.issues || []).length ? ' | 关注项：' + a.issues.join('；') : ' | 各项指标正常，无需干预';
+  vb.textContent = `${a.verdict}（${a.ts} · ${a.reason}）— ${a.summoner?.name || ''} Lv.${a.summoner?.level || '-'}${issTxt}`;
+
+  const sm = a.summary || {};
+  const chips = [
+    ['今日完局', `${sm.count || 0} 局`],
+    ['总胜率', sm.count ? `${sm.win_rate}% (${sm.wins}W/${sm.losses}L)` : '-'],
+    ['有队友 / 纯脚本', sm.count ? `${sm.human_w}W${sm.human_l}L / ${sm.bot_w}W${sm.bot_l}L` : '-'],
+    ['均时长', sm.count ? `${sm.avg_dur_min} 分钟` : '-'],
+    ['均 KDA / 补刀', sm.count ? `${sm.avg_kda} / ${sm.avg_cs}` : '-'],
+    ['场均英雄伤害', sm.count ? Number(sm.avg_dmg).toLocaleString() : '-'],
+    ['场均推塔伤害', sm.count ? `${Number(sm.avg_turret_dmg).toLocaleString()} (0塔:${sm.zero_turret_games})` : '-'],
+    ['满6格 / 补药残留', sm.count ? `${sm.full6_rate}% / ${sm.tonic_stuck_games}局` : '-'],
+  ];
+  document.getElementById('auditChips').innerHTML = chips.map(([l,v]) => `<div class="chip"><div class="cl">${l}</div><div class="cv">${esc(v)}</div></div>`).join('');
+
+  const vh = a.vm_health || {};
+  const procs = (vh.procs || []).map(p => `${p.ProcessName}(${p.MB}MB)`).join(' · ');
+  document.getElementById('auditProcs').textContent = `VM 健康：剩余内存 ${vh.free_ram_mb} MB | C 盘剩余 ${vh.free_disk_gb} GB | RiftAssist 进程 ${vh.rift_count} 个 | 进程：${procs || '-'}`;
+
+  const tb = document.getElementById('auditTbody');
+  const ms = (a.matches || []).slice().reverse();
+  tb.innerHTML = ms.length ? ms.map(m => `
+    <tr>
+      <td>M${String(m.idx).padStart(2,'0')}</td>
+      <td>${esc(m.time)}</td>
+      <td class="${m.win?'win':'loss'}">${m.win?'胜':'负'}</td>
+      <td>${esc(m.duration_str)}</td>
+      <td>${esc(m.champion)}</td>
+      <td>${m.kills}/${m.deaths}/${m.assists}</td>
+      <td>${m.cs}</td>
+      <td>${Number(m.dmg).toLocaleString()}</td>
+      <td>${Number(m.turret_dmg).toLocaleString()}</td>
+      <td>${m.slots}/6</td>
+      <td>${m.tonic_stuck?'<span class="loss">有</span>':'-'}</td>
+      <td>${m.ally_carries}</td>
+    </tr>
+  `).join('') : '<tr><td colspan="12" style="text-align:center;color:var(--muted)">今日暂无已完成对局</td></tr>';
+
+  document.getElementById('auditMd').textContent = a.markdown || '';
+  document.getElementById('auditFilePath').textContent = a.report_file ? '已保存：' + a.report_file : '';
+}
+
+async function botCtrl(action){
+  const r = await api('/api/bot/control', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({action})});
+  toast(r.data.message || (r.ok ? '已执行' : '失败'));
+  refreshState();
+}
+function confirmBotCtrl(action, msg){ if(confirm(msg)) botCtrl(action); }
+function togglePauseAfter(){
+  const armed = S && S.status && S.status.pause_after_game;
+  botCtrl(armed ? 'cancel_pause_after_game' : 'arm_pause_after_game');
+}
+
+async function vmAct(action, autoStart){
+  const r = await api('/api/vm/action', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({action, auto_start:autoStart})});
+  toast(r.data.message || '已触发');
+  setTimeout(refreshState, 1500);
+}
+function confirmVmAct(action, autoStart, msg){ if(confirm(msg)) vmAct(action, autoStart); }
+
+async function saveSettings(){
+  const payload = {
+    stop_schedule_enabled: document.getElementById('s_stop_en').checked,
+    stop_time: document.getElementById('s_stop_time').value,
+    stop_action: document.getElementById('s_stop_action').value,
+    max_games_enabled: document.getElementById('s_maxg_en').checked,
+    max_games_count: Number(document.getElementById('s_maxg_cnt').value) || 5,
+    poll_interval_sec: Number(document.getElementById('s_poll').value) || 5,
+    auto_audit_enabled: document.getElementById('s_audit_en').checked,
+    auto_audit_interval_min: Number(document.getElementById('s_audit_iv').value) || 120,
+    auto_audit_push: document.getElementById('s_audit_push').checked,
+    auto_archive_logs: document.getElementById('s_archive').checked,
+    alert_enabled: document.getElementById('s_alert_en').checked,
+    alert_on_breaker: document.getElementById('s_alert_brk').checked,
+    auto_recover_app: document.getElementById('s_auto_rec').checked,
+    auto_claim_pass_rewards: document.getElementById('s_auto_claim').checked,
+    alert_offline_sec: Number(document.getElementById('s_off_s').value) || 120,
+    watchdog_freeze_min: Math.max(0, Number(document.getElementById('s_frz_m').value) || 0),
+    alert_low_ram_mb: Number(document.getElementById('s_ram_mb').value) || 110,
+    alert_stuck_match_min: Number(document.getElementById('s_stk_m').value) || 40,
+    alert_cooldown_min: Number(document.getElementById('s_cd_m').value) || 15,
+    push_channel: document.getElementById('s_push_ch').value,
+    push_target: document.getElementById('s_push_tg').value.trim(),
+  };
+  const previous = S?.settings || {};
+  payload.reset_max_games = payload.max_games_enabled &&
+    (!previous.max_games_enabled || Number(previous.max_games_count) !== payload.max_games_count);
+  payload.reset_stop_trigger = payload.stop_schedule_enabled && !previous.stop_schedule_enabled;
+  const r = await api('/api/settings', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)});
+  toast(r.ok ? '自动化规则已保存并生效' : '保存失败');
+  refreshState();
+}
+
+async function runAudit(push){
+  const r = await api('/api/audit', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({push})});
+  toast(r.data.message || '已触发体检');
+  refreshState();
+}
+
+function copyAuditMd(){
+  const txt = document.getElementById('auditMd').textContent;
+  if(!txt) return;
+  navigator.clipboard.writeText(txt).then(()=>toast('已复制 Markdown 战报')).catch(()=>toast('复制失败'));
+}
+
+async function clearAlerts(){ await api('/api/alert/clear', {method:'POST', body:'{}'}); refreshState(); }
+async function testHostPush(){
+  const r = await api('/api/alert/test', {method:'POST', body:'{}'});
+  toast((r.data.ok ? '推送成功：' : '推送失败：') + (r.data.message || ''));
+}
+async function stopLegacyWatcher(){
+  if(!confirm('确认停止旧脚本 session_watch_v2.py 并由本监控台接管？')) return;
+  const r = await api('/api/legacy_watcher/stop', {method:'POST', body:'{}'});
+  toast(r.ok ? '已停止旧脚本' : '操作失败');
+  refreshState();
+}
+
+function refreshFrame(){
+  const img = document.getElementById('liveFrameImg');
+  const hint = document.getElementById('liveFrameHint');
+  img.onload = ()=>{ img.style.display='block'; hint.style.display='none'; };
+  img.onerror = ()=>{ img.style.display='none'; hint.style.display='block'; hint.textContent='当前未在对局中或虚拟机窗口不可捕获'; };
+  img.src = '/api/bot/live_frame?t=' + Date.now();
+}
+async function refreshLatestReport(){
+  const r = await api('/api/bot/latest_report');
+  document.getElementById('latestRepBox').textContent = r.data.text || '暂无报告';
+}
+async function refreshDebugShots(){
+  const r = await api('/api/bot/debug_shots');
+  const arr = Array.isArray(r.data) ? r.data : [];
+  document.getElementById('debugShotsBox').innerHTML = arr.length
+    ? arr.slice(-12).reverse().map(f => `<a href="/api/bot/debug_img/${encodeURIComponent(f)}" target="_blank"><img src="/api/bot/debug_img/${encodeURIComponent(f)}" title="${esc(f)}"></a>`).join('')
+    : '<span class="sub">暂无异常截图</span>';
+}
+
+async function loadVmConfig(){
+  const r = await api('/api/bot/config');
+  if(r.ok) document.getElementById('vmCfgJson').value = JSON.stringify(r.data, null, 2);
+  else toast('无法读取 VM 配置');
+}
+async function saveVmConfig(){
+  try{
+    const obj = JSON.parse(document.getElementById('vmCfgJson').value);
+    const r = await api('/api/bot/config', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(obj)});
+    toast(r.ok ? '已热更新到虚拟机 config.json' : '保存失败');
+  }catch(e){ toast('JSON 格式有误：' + e.message); }
+}
+
+refreshState();
+setInterval(refreshState, 3000);
+setInterval(()=>{ if(document.getElementById('chkAutoFrame').checked) refreshFrame(); }, 5000);
+</script>
+</body>
+</html>

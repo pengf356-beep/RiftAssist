@@ -1,0 +1,31 @@
+# Build & packaging
+build/
+dist/
+*.exe
+*.zip
+*.7z
+
+# Python cache
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+
+# Runtime logs, exports & monitor data
+logs/
+export/
+ops/monitor_data/
+ops/*.log
+
+# Local / personal configs & internal notes
+ops/vm_config.json
+HANDOVER.md
+STATUS.md
+DEVELOPMENT.md
+CHANGELOG_*.md
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
